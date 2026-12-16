@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quorum — human expertise, compiled</title>
+<link rel="stylesheet" href="/styles.css" />
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<header class="bar">
+  <span class="mark">QUORUM<sup>®</sup></span>
+  <nav><a href="#engine">Data Engine</a><a href="#koni">Koni</a><a href="#lab">Research Lab</a><a href="#api">API</a></nav>
+  <span class="pulse" id="pulse">● live</span>
+</header>
+
+<main>
+  <section class="hero" data-scene="0">
+    <h1><span>HUMAN</span><span>EXPERTISE</span><span class="out">→ TRAINING</span><span class="out">SIGNAL</span></h1>
+    <p class="lede">Recruit the world's experts with an AI recruiter. Route their judgment through a quality-controlled human-in-the-loop engine. Ship post-training datasets with provenance.</p>
+    <div class="ticker" id="ticker"></div>
+  </section>
+
+  <section id="engine" class="panel-sec" data-scene="1">
+    <div class="label">01 / DATA ENGINE</div>
+    <h2>Gold-calibrated<br/>human judgment.</h2>
+    <div class="bento">
+      <article class="g wide"><h3>Quality loop</h3>
+        <ol class="flow"><li>Lease<small>15-min, skill-gated</small></li><li>Gold<small>indistinguishable, Bernoulli-injected</small></li><li>Trust<small>Beta(α,β) posterior</small></li><li>Consensus<small>Dawid–Skene EM</small></li><li>Dataset<small>SFT · DPO · labels, sha256</small></li></ol></article>
+      <article class="g stat"><b id="s-experts">—</b><span>active experts</span></article>
+      <article class="g stat"><b id="s-subs">—</b><span>expert judgments</span></article>
+      <article class="g stat"><b id="s-rows">—</b><span>dataset rows shipped</span></article>
+      <article class="g span3"><h3>Task types</h3><ul class="tags"><li>preference</li><li>rubric</li><li>sft</li><li>classification</li><li>transcription</li></ul>
+        <p class="mono dim">Suspend iff P(acc &lt; floor | gold) &gt; 0.95</p></article>
+    </div>
+  </section>
+
+  <section id="koni" class="panel-sec" data-scene="2">
+    <div class="label">02 / KONI — AI RECRUITER</div>
+    <h2>Discover. Vet.<br/>Qualify. <em>Explain.</em></h2>
+    <div class="bento">
+      <article class="g wide"><h3>Live funnel</h3><div id="funnel" class="funnel"></div></article>
+      <article class="g"><h3>Score</h3><p class="mono">0.25·match + 0.60·interview + 0.15·integrity</p><p class="dim">Auto-advance only. Every rejection is a named human decision.</p></article>
+      <article class="g"><h3>Audit</h3><p class="mono">four-fifths rule · Wilson CI</p><p class="dim">Demographics are opt-in and never read by scoring.</p></article>
+    </div>
+  </section>
+
+  <section id="lab" class="panel-sec" data-scene="3">
+    <div class="label">03 / RESEARCH LAB</div>
+    <h2>Measured,<br/>not marketed.</h2>
+    <div class="pubs" id="pubs"></div>
+    <div class="g play">
+      <h3>WER playground <span class="dim mono">POST /v1/lab/eval/asr</span></h3>
+      <label>reference<textarea id="ref">the candidate explained the rollback plan clearly</textarea></label>
+      <label>hypothesis<textarea id="hyp">the candidate explain the roll back plan clearly</textarea></label>
+      <div id="wer" class="mono"></div>
+    </div>
+  </section>
+
+  <section id="api" class="panel-sec" data-scene="0">
+    <div class="label">04 / API</div>
+    <h2>Everything is<br/>an endpoint.</h2>
+    <div class="g wide"><pre class="mono" id="routes"></pre><a class="cta" href="/openapi.json">openapi.json ↗</a></div>
+  </section>
+</main>
+<dialog id="pub"><article></article><form method="dialog"><button>close ✕</button></form></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
