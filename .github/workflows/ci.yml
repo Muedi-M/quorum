@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # node:sqlite without a flag needs >= 22.13 (see package.json engines)
+        node: ['22.x', '24.x']
+    env:
+      KONI_LLM: 'off'   # Koni uses the deterministic grader; no API key in CI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Seed smoke run (end-to-end pipeline)
+        run: npm run seed
+        env:
+          QUORUM_DB: ${{ runner.temp }}/ci.db
