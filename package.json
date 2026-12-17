@@ -4,11 +4,14 @@
   "description": "Human expertise -> post-training datasets & AI-native recruitment. Data Engine, Koni recruiter agent, Research Lab, public API.",
   "type": "module",
   "main": "src/server.js",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "seed": "node --disable-warning=ExperimentalWarning src/seed.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "koni:live": "node --disable-warning=ExperimentalWarning scripts/koni-live.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

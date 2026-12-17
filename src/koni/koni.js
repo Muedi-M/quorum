@@ -9,6 +9,14 @@ import { integrityScore } from './proctoring.js';
 import { createExpert } from '../engine/engine.js';
 import { wilson } from '../lib/stats.js';
 
+/** LLM failure policy: KONI_STRICT=1 → surface the error; otherwise log + fall back, and record why on the candidate. */
+function llmFallback(stage, e) {
+  if (process.env.KONI_STRICT === '1') throw e;
+  const reason = `${e?.constructor?.name ?? 'Error'}${e?.status ? ` ${e.status}` : ''}: ${String(e?.message ?? e).slice(0, 200)}`;
+  console.warn(`[koni] ${stage} LLM call failed, using fallback — ${reason}`);
+  return reason;
+}
+
 const hydT = (t) => t && { ...t, languages: J.parse(t.languages, []), skills: J.parse(t.skills, {}), demographics: undefined };
 const hydR = (r) => r && { ...r, must_have: J.parse(r.must_have, []), nice_to_have: J.parse(r.nice_to_have, []), countries: J.parse(r.countries, []), languages: J.parse(r.languages, []) };
 const normEmail = (e) => e?.trim().toLowerCase().replace(/\+[^@]*@/, '@');
@@ -117,15 +125,15 @@ export async function startInterview(db, orgId, aid) {
   const existing = db.get('SELECT * FROM interviews WHERE application_id=?', aid);
   if (existing) return { interview_id: existing.id, questions: J.parse(existing.questions).map(({ rubric, ...q }) => q) };
   const req = getRequisition(db, orgId, a.req_id), t = hydT(db.get('SELECT * FROM talent WHERE id=?', a.talent_id));
-  let gen = null;
-  try { gen = await generateQuestions(req, t); } catch (e) { gen = null; }
+  let gen = null, fallback = null;
+  try { gen = await generateQuestions(req, t); } catch (e) { fallback = llmFallback('question generation', e); }
   const questions = gen?.questions ?? templateQuestions(req);
   const iid = id('int');
   db.tx(() => {
     db.run(`INSERT INTO interviews(id,application_id,questions,grader,created_at) VALUES (?,?,?,?,?)`, iid, aid, J.str(questions), gen?.grader ?? 'template-v1', now());
     db.run(`UPDATE applications SET stage='interviewing', updated_at=? WHERE id=?`, now(), aid);
   });
-  emit(db, orgId, 'koni.interview_started', { application_id: aid, interview_id: iid });
+  emit(db, orgId, 'koni.interview_started', { application_id: aid, interview_id: iid, question_source: gen ? 'llm' : 'template', fallback_reason: fallback });
   // Rubrics are withheld from candidates.
   return { interview_id: iid, questions: questions.map(({ rubric, ...q }) => q) };
 }
@@ -142,9 +150,9 @@ export async function submitInterview(db, orgId, iid, { answers, proctor_events 
   if (iv.status === 'complete') throw conflict('interview already submitted');
   if (!Array.isArray(answers) || !answers.length) throw bad('answers required');
   const questions = J.parse(iv.questions);
-  let graded = null;
-  try { graded = await gradeAnswers(questions, answers.map(({ question_id, text }) => ({ question_id, text }))); } catch { graded = null; }
-  graded ??= heuristicGrade(questions, answers);
+  let graded = null, fallback = null;
+  try { graded = await gradeAnswers(questions, answers.map(({ question_id, text }) => ({ question_id, text }))); } catch (e) { fallback = llmFallback('grading', e); }
+  graded ??= { ...heuristicGrade(questions, answers), fallback_reason: fallback };
   const qIds = new Set(questions.map((q) => q.id));
   const valid = graded.grades.filter((g) => qIds.has(g.question_id)).map((g) => ({ ...g, score: Math.max(0, Math.min(4, g.score)) }));
   const interview = valid.length ? valid.reduce((s, g) => s + g.score, 0) / (4 * questions.length) : 0;
@@ -152,7 +160,7 @@ export async function submitInterview(db, orgId, iid, { answers, proctor_events 
   const req = getRequisition(db, orgId, a.req_id);
   const composite = 0.25 * (a.match_score ?? 0) + 0.6 * interview + 0.15 * integ.score;
   const stage = composite >= req.qualify_threshold && integ.score >= 0.6 ? 'qualified' : 'review';
-  const why = { ...a.explanation, interview: { score: +interview.toFixed(4), grader: graded.grader, summary: graded.summary },
+  const why = { ...a.explanation, interview: { score: +interview.toFixed(4), grader: graded.grader, summary: graded.summary, ...(graded.fallback_reason && { fallback_reason: graded.fallback_reason }) },
     integrity: { score: +integ.score.toFixed(4), flags: integ.flags }, composite: +composite.toFixed(4), threshold: req.qualify_threshold,
     routed: stage === 'qualified' ? 'auto-advance: composite ≥ threshold and integrity ≥ 0.6' : 'human review required' };
   db.tx(() => {

@@ -23,6 +23,7 @@ npm install
 npm run seed          # synthetic end-to-end run; prints admin key once
 npm start             # http://localhost:8787  · /openapi.json
 npm test              # 12 tests: math + full HTTP loop
+npm run koni:live     # live Claude check (needs key; ~6 calls): strong vs weak vs prompt-injection
 ```
 
 Koni grading uses Claude (`claude-opus-5-5`, structured outputs, server-side refusal fallback) when credentials exist:
@@ -36,6 +37,7 @@ Koni grading uses Claude (`claude-opus-5-5`, structured outputs, server-side ref
 | `QUORUM_DB` | `data/quorum.db` | `node:sqlite`, WAL |
 | `KONI_MODEL` | `claude-opus-5-5` | |
 | `KONI_LLM` | auto | `on` / `off` |
+| `KONI_STRICT` | – | `1` = LLM errors throw instead of falling back to the heuristic grader |
 | `QUIET` | – | suppress access log |
 
 ## API (scoped bearer keys `qk_live_<prefix>_<secret>`; sha256-at-rest; token bucket per key)
@@ -77,4 +79,4 @@ Koni grading uses Claude (`claude-opus-5-5`, structured outputs, server-side ref
 | Rate limit | in-process token bucket | multi-node → Redis + Lua |
 | Storage | SQLite single writer; claims atomic via `BEGIN IMMEDIATE` | horizontal scale → Postgres `SELECT … FOR UPDATE SKIP LOCKED` |
 | Lab studies | numbers computed from seeded synthetic data, labelled as such | replace with consented corpora before publishing claims |
-| LLM | live Claude grading path not exercised in CI (no key); falls back on any error | add eval set vs human panel (`/v1/lab/eval/recruiter`) before enabling auto-advance on LLM grades |
+| LLM | live path checked by `npm run koni:live`, not in CI (no key). On error: logs, falls back, records `fallback_reason` on the candidate | add eval set vs human panel (`/v1/lab/eval/recruiter`) before enabling auto-advance on LLM grades |
